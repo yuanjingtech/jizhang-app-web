@@ -15,6 +15,14 @@ for f in index.html assets/styles.css assets/app.js assets/favicon.svg README.md
   if [ -f "$f" ]; then ok "$f"; else bad "缺少 $f"; fi
 done
 
+echo "── 1b. 活动长海报工具页（006）──"
+for f in poster.html \
+  poster/constants.js poster/themes.js poster/layout.js poster/parse.js \
+  poster/code.js poster/draw.js poster/export.js poster/app.js \
+  poster/vendor-qrcode.js poster/minicode.b64.js scripts/check-poster-tool.js; do
+  if [ -f "$f" ]; then ok "  $f"; else info "  缺 $f（活动长海报工具，非 landing 必需）"; fi
+done
+
 echo "── 2. 资源引用可解析 ──"
 # 从 index.html 里抽出本地资源路径，逐个确认存在
 for ref in $(grep -oE '(src|href)="[^"#:]+"' index.html | sed -E 's/.*="//; s/"$//' | grep -vE '^(https?:|mailto:|tel:)' | sort -u); do
@@ -71,6 +79,25 @@ if grep -q '不是投资建议' index.html; then
   ok '保留了「预测不是投资建议」的免责说明'
 else
   bad '缺少「预测不是投资建议」的免责说明'
+fi
+
+echo "── 8. 活动长海报工具页：本地资源可解析、无 CDN 外链 ──"
+if [ -f poster.html ]; then
+  for ref in $(grep -oE 'src="[^"#:]+"' poster.html | sed -E 's/src="//; s/"$//' | sort -u); do
+    if [ -f "$ref" ]; then ok "  $ref"; else bad "  poster.html 引用了不存在的文件：$ref"; fi
+  done
+  if grep -qE '(src|href)="https?://' poster.html; then
+    bad '  poster.html 含 CDN 外链（应全内联，file:// 可跑）'
+  else
+    ok '  poster.html 无 CDN 外链'
+  fi
+  if grep -qE "fetch\(['\"]https?" poster/*.js 2>/dev/null; then
+    bad '  poster JS 含远程 fetch'
+  else
+    ok '  poster JS 无远程 fetch'
+  fi
+else
+  info '未找到 poster.html（跳过活动长海报工具检查）'
 fi
 
 echo

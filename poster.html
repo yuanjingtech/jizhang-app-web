@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>活动长海报生成器 · 远景记账</title>
+<meta name="description" content="贴一段活动文案，生成一张带小程序码的竖版长海报，下载后发到小红书 / 朋友圈 / 公众号引流。">
+<meta name="theme-color" content="#F7F3E8">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --jade: #5ed6c0;
+    --gold: #E6B422;
+    --cinnabar: #E43F2D;
+    --bamboo: #789262;
+    --indigo: #425066;
+    --xiang: #F0CE85;
+    --rice: #F7F3E8;
+    --ink: #2B3846;
+    --ink-mute: #8FA6BC;
+    --card: #FFFDF7;
+    --line: rgba(43, 56, 70, .12);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, "Helvetica Neue", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(94,214,192,.14), transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, rgba(230,180,34,.10), transparent 55%),
+      var(--rice);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  .app { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; }
+  header.top { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  .brand-mark { width: 10px; height: 34px; border-radius: 5px; background: linear-gradient(var(--jade), var(--gold)); display: inline-block; }
+  header.top h1 { font-size: 26px; margin: 0; letter-spacing: .5px; }
+  header.top p { margin: 0; color: var(--ink-mute); font-size: 14px; }
+  .layout { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 26px; align-items: start; }
+  @media (max-width: 920px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(43,56,70,.06);
+  }
+  .panel .hd { padding: 16px 18px 8px; font-weight: 600; font-size: 15px; color: var(--ink); display:flex; align-items:center; gap:8px;}
+  .panel .hd .dot{width:7px;height:7px;border-radius:50%;background:var(--jade);}
+  .panel .bd { padding: 6px 18px 18px; }
+
+  label.field { display: block; margin: 12px 0 6px; font-size: 13px; color: var(--ink-mute); }
+  textarea, input[type=text], input[type=url], select {
+    width: 100%; font: inherit; font-size: 14px; color: var(--ink);
+    background: #fff; border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; outline: none; transition: border-color .18s, box-shadow .18s;
+  }
+  textarea { min-height: 128px; resize: vertical; }
+  textarea:focus, input:focus, select:focus { border-color: var(--jade); box-shadow: 0 0 0 3px rgba(94,214,192,.18); }
+
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 120px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .chip {
+    cursor: pointer; border: 1px solid var(--line); border-radius: 999px;
+    padding: 6px 14px; font-size: 13px; background: #fff; transition: all .16s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--jade); }
+  .chip.active { background: var(--jade); color: #063; border-color: transparent; box-shadow: 0 6px 16px rgba(94,214,192,.35); }
+
+  details.more { margin-top: 12px; }
+  details.more summary { cursor: pointer; font-size: 13px; color: var(--ink-mute); outline: none; }
+  details.more summary:hover { color: var(--ink); }
+
+  .switch { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink); margin-top: 10px; cursor: pointer; }
+  .switch input { width: 16px; height: 16px; accent-color: var(--jade); }
+
+  .actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  button.btn {
+    font: inherit; font-size: 15px; border: none; border-radius: 12px;
+    padding: 12px 20px; cursor: pointer; transition: transform .1s, box-shadow .18s, filter .18s;
+  }
+  button.btn:active { transform: translateY(1px) scale(.99); }
+  button.btn.primary { background: linear-gradient(135deg, var(--jade), #3fc3ac); color: #04352c; box-shadow: 0 10px 26px rgba(94,214,192,.4); }
+  button.btn.primary:hover { filter: brightness(1.04); }
+  button.btn.gold { background: linear-gradient(135deg, var(--gold), #d19c12); color: #3a2a00; box-shadow: 0 10px 26px rgba(230,180,34,.35); }
+  button.btn.ghost { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+  button.btn[disabled] { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+  .hint { font-size: 12px; color: var(--ink-mute); margin-top: 8px; min-height: 18px; }
+  .warn { color: var(--cinnabar); }
+
+  /* 预览区 */
+  .preview-wrap { position: sticky; top: 20px; }
+  .stage {
+    background: #0f1519;
+    border-radius: 18px; padding: 18px;
+    display: flex; justify-content: center;
+    overflow: auto; max-height: 82vh;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), 0 18px 50px rgba(10,20,25,.28);
+  }
+  .poster-holder { position: relative; transform-origin: top center; will-change: transform, opacity; }
+  canvas#poster {
+    width: auto; height: auto; display: block; border-radius: 8px;
+    background: var(--rice);
+    max-width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  }
+  .unroll { animation: unrollIn .42s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes unrollIn {
+    from { transform: scaleY(.06); opacity: 0; }
+    to   { transform: scaleY(1); opacity: 1; }
+  }
+  .glow {
+    position: absolute; inset: -10% -6% auto -6%; height: 40%;
+    background: radial-gradient(closest-side, rgba(94,214,192,.5), transparent 70%);
+    opacity: 0; pointer-events: none; filter: blur(6px);
+  }
+  .glow.flash { animation: glowFade .9s ease-out both; }
+  @keyframes glowFade { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
+
+  .empty { color: #6b7c8a; font-size: 14px; text-align: center; padding: 60px 20px; }
+  footer.note { margin-top: 26px; font-size: 12px; color: var(--ink-mute); text-align: center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <h1>活动长海报生成器</h1>
+    <p>贴一段活动文案 · 自动排版 · 带小程序码 · 一键下载</p>
+  </header>
+
+  <div class="layout">
+    <!-- 左侧：表单 -->
+    <section class="panel" aria-label="海报设置">
+      <div class="hd"><span class="dot"></span>活动文案</div>
+      <div class="bd">
+        <label class="field" for="text">活动描述（第一行作大标题，可换行分段）</label>
+        <textarea id="text" placeholder="例：&#10;远景记账 1.4.0 上线&#10;自然语言记账，说一句话就记上&#10;时间：2026年12月20日 20:00&#10;地点：线上直播"></textarea>
+        <div class="hint" id="parseHint"></div>
+
+        <details class="more">
+          <summary>详细设置（可选：覆盖自动解析）</summary>
+          <div class="row">
+            <div><label class="field" for="f-title">主标题</label><input type="text" id="f-title" placeholder="留空则用第一行"></div>
+            <div><label class="field" for="f-subtitle">副标题</label><input type="text" id="f-subtitle" placeholder="留空则用第二行"></div>
+          </div>
+          <div class="row">
+            <div><label class="field" for="f-time">时间</label><input type="text" id="f-time" placeholder="留空自动识别"></div>
+            <div><label class="field" for="f-place">地点</label><input type="text" id="f-place" placeholder="留空自动识别"></div>
+          </div>
+          <div class="row">
+            <div><label class="field" for="f-price">价格</label><input type="text" id="f-price" placeholder="留空自动识别"></div>
+            <div><label class="field" for="f-cta">行动号召</label><input type="text" id="f-cta" placeholder="扫码了解详情"></div>
+          </div>
+        </details>
+
+        <label class="field">主题配色（中国传统色）</label>
+        <div class="chips" id="themeChips" role="radiogroup" aria-label="主题配色">
+          <button class="chip active" data-theme="jade" role="radio" aria-checked="true">玉青米白</button>
+          <button class="chip" data-theme="cinnabar" role="radio" aria-checked="false">朱砂鎏金</button>
+          <button class="chip" data-theme="bamboo" role="radio" aria-checked="false">竹青</button>
+          <button class="chip" data-theme="indigo" role="radio" aria-checked="false">黛蓝</button>
+        </div>
+
+        <label class="field" for="codeMode">码类型</label>
+        <select id="codeMode">
+          <option value="miniprogram">远景记账小程序码</option>
+          <option value="url">网址二维码（贴链接现场生成）</option>
+          <option value="upload">上传自己的码图片</option>
+        </select>
+
+        <div id="urlRow" style="display:none">
+          <label class="field" for="codeUrl">目标网址</label>
+          <input type="url" id="codeUrl" placeholder="https://...">
+        </div>
+        <div id="uploadRow" style="display:none">
+          <label class="field" for="codeImage">上传码图片（PNG/JPG，≤2MB）</label>
+          <input type="file" id="codeImage" accept="image/png,image/jpeg">
+        </div>
+
+        <label class="switch"><input type="checkbox" id="clean"> 纯净版（去掉导流字眼，发小红书用）</label>
+        <label class="switch"><input type="checkbox" id="sound" checked> 生成音效</label>
+
+        <div class="actions">
+          <button class="btn primary" id="genBtn">生成海报</button>
+          <button class="btn gold" id="dlBtn" disabled>下载长图</button>
+        </div>
+        <div class="hint" id="status"></div>
+      </div>
+    </section>
+
+    <!-- 右侧：预览 -->
+    <section class="preview-wrap">
+      <div class="stage" id="stage">
+        <div class="poster-holder" id="holder">
+          <div class="glow" id="glow"></div>
+          <canvas id="poster" width="750" height="1334" aria-label="海报预览"></canvas>
+        </div>
+        <div class="empty" id="empty" style="display:none">填好文案后点「生成海报」</div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="note">远景记账 · 活动物料工具 · 纯前端生成，文案不上传</footer>
+</div>
+
+<!-- 依赖顺序：constants → themes → layout → parse → code(vendor) → draw → export → app -->
+<script src="poster/vendor-qrcode.js"></script>
+<script src="poster/constants.js"></script>
+<script src="poster/themes.js"></script>
+<script src="poster/layout.js"></script>
+<script src="poster/parse.js"></script>
+<script src="poster/code.js"></script>
+<script src="poster/draw.js"></script>
+<script src="poster/export.js"></script>
+<script src="poster/minicode.b64.js"></script>
+<script src="poster/app.js"></script>
+</body>
+</html>
