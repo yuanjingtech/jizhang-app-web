@@ -39,9 +39,14 @@
   var TITLE_MIN_H = 180;  // 标题区下限
   var TITLE_MAX_H = 320;  // 标题区上限
   var INFO_MIN_H = 0;     // 信息区（有几条画几条）
-  var INFO_MAX_H = 160;
+  var INFO_MAX_H = 240;   // 含动手环节行（spec §11.2）
   var ACTION_H = 260;     // 行动区（CTA + 码）
   var FOOTER_H = 60;      // 页脚
+
+  // ---------- 动手环节（spec §11） ----------
+  var ACTION_PREFIX = '现场可做 · ';   // 动手环节行前缀
+  var ACTION_FONT_SIZE = 20;           // 比时间/地点（22）小一号
+  var ACTION_LINE_H = 28;              // 动手环节单行高度
 
   // ---------- 码 ----------
   var CODE_SIZE = 200;            // 码位边长
@@ -68,6 +73,7 @@
     time: 40,
     place: 40,
     price: 20,
+    action: 24,
     body: 600,
     codeUrl: 500
   };
@@ -156,6 +162,9 @@
     INFO_MAX_H: INFO_MAX_H,
     ACTION_H: ACTION_H,
     FOOTER_H: FOOTER_H,
+    ACTION_PREFIX: ACTION_PREFIX,
+    ACTION_FONT_SIZE: ACTION_FONT_SIZE,
+    ACTION_LINE_H: ACTION_LINE_H,
 
     CODE_SIZE: CODE_SIZE,
     CODE_MIN_SIZE: CODE_MIN_SIZE,

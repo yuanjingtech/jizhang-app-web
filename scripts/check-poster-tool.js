@@ -294,6 +294,28 @@ store.removeHistory(hid);
 isTrue(!store.listHistory().some((h) => h.id === hid), 'removeHistory 生效');
 eq(store.HISTORY_MAX, 30, '历史记录上限 30');
 
+console.log('\n── 21. 动手环节字段（spec §11）──');
+const posterSrc = fs.readFileSync(path.join(ROOT, 'poster.html'), 'utf8');
+isTrue(/id="f-action"/.test(posterSrc) && /maxlength="24"/.test(posterSrc) && /动手环节（可选）/.test(posterSrc),
+  '#f-action 输入框存在（maxlength=24，label 动手环节）');
+
+// 留空回归：空 action 与完全没传 action 的布局高度必须一致（不渲染、不占高度）
+const mActEmpty = parse.parseInput({ text: '标题\n正文', time: '明天', place: '家', action: '' });
+const mActNone = parse.parseInput({ text: '标题\n正文', time: '明天', place: '家' });
+const { ctx: actCtxEmpty } = mockCtx();
+const { ctx: actCtxNone } = mockCtx();
+eq(draw.computeSize(mActEmpty, actCtxEmpty).height, draw.computeSize(mActNone, actCtxNone).height,
+  '留空 action：布局高度与改动前一致（零回归）');
+
+// 24 字填满：该行实测宽度不超内容区右边界（630）
+const action24 = '动手'.repeat(12);
+const mActFull = parse.parseInput({ text: '标题\n正文', action: action24 });
+const { ctx: actCtxFull } = mockCtx();
+actCtxFull.setFontSize(constants.ACTION_FONT_SIZE || 20);
+const actLine = layout.actionLine(actCtxFull, mActFull.action, constants.CONTENT_WIDTH || 630, constants.ACTION_PREFIX || '现场可做 · ').line;
+const actW = actCtxFull.measureText(actLine).width;
+isTrue(actW <= (constants.CONTENT_WIDTH || 630), `24字动手环节行宽 ${Math.round(actW)} ≤ 内容区右边界 ${constants.CONTENT_WIDTH || 630}`);
+
 console.log('\n────────────────────────────');
 if (fail === 0) {
   console.log(`\x1b[32m全部通过：${pass} 项断言\x1b[0m`);

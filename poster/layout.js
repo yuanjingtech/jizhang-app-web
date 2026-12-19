@@ -165,6 +165,17 @@
     return lines;
   }
 
+  // 动手环节行（spec §11.2）：复用 CJK 折行 + 省略号，最多一行。
+  // action 为空返回空行（不渲染、不占高度）；前缀恒在最前。
+  function actionLine(ctx, action, maxWidth, prefix) {
+    var s = String(action == null ? '' : action);
+    var p = prefix == null ? '现场可做 · ' : String(prefix);
+    if (s === '') return { line: '', truncated: false };
+    var lines = wrapByWidth(ctx, p + s, maxWidth, 1);
+    var line = lines[0] || '';
+    return { line: line, truncated: line !== p + s };
+  }
+
   // 字号自适应：按 steps 顺序试档。
   // 第一档放得下就采用；都放不下用最后一档并截断补省略号。
   function layoutText(ctx, text, maxWidth, maxLines, steps) {
@@ -221,6 +232,7 @@
     layoutText: layoutText,
     applyFont: applyFont,
     wrapByWidth: wrapByWidth,
-    ellipsize: ellipsize
+    ellipsize: ellipsize,
+    actionLine: actionLine
   };
 });

@@ -27,7 +27,8 @@
     minicodeImage: null,
     lastSize: null,
     renderedOnce: false,
-    audioCtx: null
+    audioCtx: null,
+    actionNudgeShown: false
   };
 
   // ---------- 预加载小程序码 ----------
@@ -107,8 +108,12 @@
     $('clean').addEventListener('change', function (e) { state.clean = e.target.checked; render(false); });
     $('sound').addEventListener('change', function (e) { state.sound = e.target.checked; });
 
-    ['text', 'f-title', 'f-subtitle', 'f-time', 'f-place', 'f-price', 'f-cta'].forEach(function (id) {
+    ['text', 'f-title', 'f-subtitle', 'f-time', 'f-place', 'f-price', 'f-cta', 'f-action'].forEach(function (id) {
       $(id).addEventListener('input', updateParseHint);
+    });
+    $('f-action').addEventListener('input', function () {
+      var h = $('actionHint');
+      if (h) h.textContent = '';
     });
 
     // 品牌预设与自定义
@@ -147,7 +152,7 @@
       }
     });
 
-    $('genBtn').addEventListener('click', function () { render(true); playOpenSound(); pushHistory(); });
+    $('genBtn').addEventListener('click', function () { render(true); playOpenSound(); pushHistory(); maybeNudgeAction(); });
     $('dlBtn').addEventListener('click', download);
   }
 
@@ -291,6 +296,7 @@
     $('f-time').value = input.time || '';
     $('f-place').value = input.place || '';
     $('f-price').value = input.price || '';
+    $('f-action').value = input.action || '';
     $('f-cta').value = input.cta || '';
     $('clean').checked = !!input.clean;
     state.clean = !!input.clean;
@@ -329,6 +335,7 @@
       time: $('f-time').value,
       place: $('f-place').value,
       price: $('f-price').value,
+      action: $('f-action').value,
       cta: $('f-cta').value,
       theme: state.theme,
       codeMode: state.codeMode,
@@ -407,6 +414,16 @@
     var s = $('status');
     s.textContent = msg || '';
     s.className = 'hint' + (isWarn ? ' warn' : '');
+  }
+
+  // 生成后提示一次：动手环节为空时，非阻塞地提醒（spec §11.3），同一页只提示一次
+  function maybeNudgeAction() {
+    if (state.actionNudgeShown) return;
+    var action = ($('f-action').value || '').trim();
+    if (action) return;
+    state.actionNudgeShown = true;
+    var h = $('actionHint');
+    if (h) h.textContent = '还没填动手环节——这决定顾客三个月后还记不记得这场活动。';
   }
 
   // ---------- 下载 ----------

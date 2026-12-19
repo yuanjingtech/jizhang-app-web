@@ -124,7 +124,14 @@
     var padTop = 48;
     var brandH = c.BRAND_H || 120;
     var titleGap = 30, subGap = 16, bodyGap = 26, infoGap = 22;
-    var infoH = items.length ? Math.min(c.INFO_MAX_H || 160, items.length * 52 + 8) : 0;
+    var hasAction = !!model.action;
+    var infoH = 0;
+    if (items.length || hasAction) {
+      // 信息芯片块 + 动手环节行（有值时多一行，无值时零高度）
+      var itemPart = items.length * 52;                                  // 芯片实际高度（含末芯片后 8px 间隙）
+      var actionPart = hasAction ? (c.ACTION_LINE_H || 28) + 8 : 0;      // 动手环节行 + 其后间隙
+      infoH = Math.min(c.INFO_MAX_H || 240, itemPart + actionPart);
+    }
     var actionH = c.ACTION_H || 260;
     var footerH = c.FOOTER_H || 60;
     var padBottom = 24;
@@ -213,7 +220,7 @@
     return lay.body.lines.length * lay.body.lineHeight;
   }
 
-  function drawInfo(ctx, y, items, W, t) {
+  function drawInfo(ctx, y, items, W, t, action) {
     var c = C();
     var mx = c.MARGIN_X || 60;
     var chipH = 44;
@@ -238,7 +245,32 @@
       fillText(ctx, item.value, mx + 14 + lw, cy + 9);
       cy += chipH + gap;
     }
+    // 动手环节：有值才渲染，无值整行不渲染、不占高度（spec §11.2）
+    if (action) {
+      drawActionLine(ctx, cy, action, W, t);
+      cy += (c.ACTION_LINE_H || 28) + gap;
+    }
     return cy - y;
+  }
+
+  function drawActionLine(ctx, y, action, W, t) {
+    var c = C();
+    var mx = c.MARGIN_X || 60;
+    var w = c.CONTENT_WIDTH || 630;
+    var L = mod('layout', nodeLayout);
+    var prefix = c.ACTION_PREFIX || '现场可做 · ';
+    var size = c.ACTION_FONT_SIZE || 20;
+    setFill(ctx, t.textMuted);
+    setFont(ctx, size);
+    var line;
+    if (L && typeof L.actionLine === 'function') {
+      line = L.actionLine(ctx, action, w, prefix).line;
+    } else if (L && typeof L.wrapByWidth === 'function') {
+      line = L.wrapByWidth(ctx, prefix + String(action), w, 1)[0];
+    } else {
+      line = prefix + String(action);
+    }
+    fillText(ctx, line, mx, y);
   }
 
   function drawAction(ctx, y, model, size, W, t, assets) {
@@ -336,8 +368,8 @@
       y += drawBody(ctx, y, lay, t) + 24;
     }
     var items = infoItems(model);
-    if (items.length) {
-      y += drawInfo(ctx, y, items, W, t) + 16;
+    if (items.length || model.action) {
+      y += drawInfo(ctx, y, items, W, t, model.action) + 16;
     }
 
     var actionH = c.ACTION_H || 260;

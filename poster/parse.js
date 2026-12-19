@@ -24,7 +24,7 @@
     if (g && g.Poster && g.Poster.constants) return g.Poster.constants;
     // 最后兜底：极简常量，保证纯函数在任何环境不崩
     return {
-      LIMITS: { text: 800, title: 30, subtitle: 40, cta: 20, time: 40, place: 40, price: 20, body: 600, codeUrl: 500 },
+      LIMITS: { text: 800, title: 30, subtitle: 40, cta: 20, time: 40, place: 40, price: 20, action: 24, body: 600, codeUrl: 500 },
       DEFAULT_CTA: '扫码了解详情',
       BODY_TRUNCATE_SUFFIX: '…（文案已精简）',
       ELLIPSIS: '…',
@@ -71,6 +71,7 @@
     var timeIn = (inObj.time == null ? '' : String(inObj.time)).trim();
     var placeIn = (inObj.place == null ? '' : String(inObj.place)).trim();
     var priceIn = (inObj.price == null ? '' : String(inObj.price)).trim();
+    var actionIn = (inObj.action == null ? '' : String(inObj.action)).trim();
 
     // 2. 主标题：结构化优先，否则第一段
     var title = '';
@@ -152,6 +153,14 @@
     place = clampField(place, LIM.place || 40);
     price = clampField(price, LIM.price || 20);
 
+    // 动手环节：只透传显式输入，不从描述自动识别（spec §11.1）；超 24 字截断补省略号
+    var action = '';
+    if (actionIn) {
+      var ac = clampStr(actionIn, LIM.action || 24, C.ELLIPSIS);
+      action = ac.text;
+      if (ac.cut) warnings.push('动手环节已精简');
+    }
+
     // 6. CTA：结构化优先，否则正文/副标题里含触发词取短句，最后默认
     var cta = '';
     if (ctaIn) {
@@ -212,6 +221,7 @@
       time: time,
       place: place,
       price: price,
+      action: action,
       cta: cta,
       theme: theme,
       code: {
