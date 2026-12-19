@@ -19,6 +19,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   var CODES_KEY = 'poster_codes_v1';
   var HISTORY_KEY = 'poster_history_v1';
+  var TEMPLATES_KEY = 'poster_templates_v1';
+  var TEMPLATES_MAX = 20;
   var HISTORY_MAX = 30;
   var BYTES_MAX = 3 * 1024 * 1024; // 存储上限保护：超过就丢最旧
 
@@ -135,6 +137,36 @@
     return 0;
   }
 
+  // ---------- 模板（由生成历史一键存成，可反复套用） ----------
+  function listTemplates() {
+    return readArr(TEMPLATES_KEY).filter(function (t) { return t && t.id; });
+  }
+
+  function saveTemplate(rec) {
+    if (!rec) return null;
+    var arr = listTemplates();
+    var t = {
+      id: uid('tpl'),
+      ts: Date.now(),
+      name: String(rec.name || rec.title || '未命名模板').slice(0, 30),
+      theme: rec.theme || 'jade',
+      codeMode: rec.codeMode || 'enterprise',
+      codeLabel: rec.codeLabel || '',
+      input: rec.input || null,
+      thumb: rec.thumb || null
+    };
+    arr.unshift(t);
+    while (arr.length > TEMPLATES_MAX || bytesOf(arr) > BYTES_MAX) arr.pop();
+    writeArr(TEMPLATES_KEY, arr);
+    return t;
+  }
+
+  function deleteTemplate(id) {
+    var arr = listTemplates().filter(function (t) { return t.id !== id; });
+    writeArr(TEMPLATES_KEY, arr);
+    return arr;
+  }
+
   return {
     listCodes: listCodes,
     saveCode: saveCode,
@@ -143,6 +175,10 @@
     pushHistory: pushHistory,
     removeHistory: removeHistory,
     clearHistory: clearHistory,
-    HISTORY_MAX: HISTORY_MAX
+    HISTORY_MAX: HISTORY_MAX,
+    listTemplates: listTemplates,
+    saveTemplate: saveTemplate,
+    deleteTemplate: deleteTemplate,
+    TEMPLATES_MAX: TEMPLATES_MAX
   };
 });

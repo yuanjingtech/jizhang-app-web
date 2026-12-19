@@ -56,6 +56,8 @@
     applyBrandPreset('jizhang');
     renderCodeLib();
     renderHistory();
+    renderTemplates();
+    renderTemplates();
 
     var q = P.parse.parseQuery((window.location && window.location.search) || '');
     if (q && (q.text || q.title)) {
@@ -153,11 +155,26 @@
       if (!item) return;
       var id = item.getAttribute('data-hist-id');
       if (e.target.hasAttribute('data-del-hist')) { P.store.removeHistory(id); renderHistory(); return; }
+      if (e.target.hasAttribute('data-save-tpl')) { saveTemplateFromHistory(id); return; }
       if (e.target.hasAttribute('data-load')) {
         var h = P.store.listHistory().filter(function (x) { return x.id === id; })[0];
         if (h) applyInputToForm(h.input);
       }
     });
+
+    // 我的模板（事件委托：套用 / 删）
+    if ($('tplList')) {
+      $('tplList').addEventListener('click', function (e) {
+        var item = e.target.closest ? e.target.closest('.hist-item') : null;
+        if (!item) return;
+        var id = item.getAttribute('data-tpl-id');
+        if (e.target.hasAttribute('data-del-tpl')) { P.store.deleteTemplate(id); renderTemplates(); return; }
+        if (e.target.hasAttribute('data-use-tpl')) {
+          var t = P.store.listTemplates().filter(function (x) { return x.id === id; })[0];
+          if (t) applyInputToForm(t.input);
+        }
+      });
+    }
 
     $('genBtn').addEventListener('click', function () { render(true); playOpenSound(); pushHistory(); maybeNudgeAction(); });
     $('dlBtn').addEventListener('click', download);
@@ -290,12 +307,35 @@
         (h.thumb ? '<img src="' + h.thumb + '" alt="">' : '') +
         '<div class="hist-meta"><b>' + escapeHtml(h.title || '（无标题）') + '</b>' +
         h.w + '×' + h.h + ' · ' + timeStr(h.ts) + (h.codeLabel ? ' · ' + escapeHtml(h.codeLabel) : '') + '</div>' +
-        '<div class="hist-btns"><button type="button" data-load="1">载入</button><button type="button" data-del-hist="1">删</button></div>' +
+        '<div class="hist-btns"><button type="button" data-load="1">套用</button><button type="button" data-save-tpl="1">存模板</button><button type="button" data-del-hist="1">删</button></div>' +
         '</div>';
     }).join('');
   }
 
-  function applyInputToForm(input) {
+  function renderTemplates() {
+    var box = $('tplList');
+    if (!box) return;
+    var list = P.store.listTemplates();
+    if (!list.length) { box.textContent = '还没有模板 · 在生成记录里点「存模板」'; return; }
+    box.innerHTML = list.map(function (t) {
+      return '<div class="hist-item" data-tpl-id="' + t.id + '">' +
+        (t.thumb ? '<img src="' + t.thumb + '" alt="">' : '') +
+        '<div class="hist-meta"><b>' + escapeHtml(t.name || '未命名模板') + '</b>' +
+        timeStr(t.ts) + (t.codeLabel ? ' · ' + escapeHtml(t.codeLabel) : '') + '</div>' +
+        '<div class="hist-btns"><button type="button" data-use-tpl="1">套用</button><button type="button" data-del-tpl="1">删</button></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function saveTemplateFromHistory(id) {
+    var h = P.store.listHistory().filter(function (x) { return x.id === id; })[0];
+    if (!h) return;
+    P.store.saveTemplate({ name: h.title, theme: h.theme, codeMode: h.codeMode, codeLabel: h.codeLabel, input: h.input, thumb: h.thumb });
+    renderTemplates();
+    setStatus('已存为模板（本地保存）', false);
+  }
+
+    function applyInputToForm(input) {
     if (!input) return;
     $('text').value = input.text || '';
     $('f-title').value = input.title || '';

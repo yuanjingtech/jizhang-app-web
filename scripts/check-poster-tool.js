@@ -330,6 +330,18 @@ eq(q3.clean, true, 'parseQuery 解析 clean=true');
 isTrue(Array.from(q3.title).length <= 30, 'parseQuery 按字段上限截断标题');
 eq(JSON.stringify(parse.parseQuery('')), '{}', '空查询串返回空对象');
 
+console.log('\n── 22. 模板（生成历史一键存为模板）──');
+const tp1 = store.saveTemplate({ name: '双十二模板', theme: 'cinnabar', codeMode: 'enterprise', codeLabel: '企业码', input: { text: '双十二活动' }, thumb: 'data:image/jpeg;base64,x' });
+isTrue(!!(tp1 && tp1.id), 'saveTemplate 返回带 id 的模板');
+eq(tp1.name, '双十二模板', '模板名保留');
+eq(tp1.input.text, '双十二活动', '模板保存了输入快照');
+isTrue(store.listTemplates().some((t) => t.id === tp1.id), 'listTemplates 能取到刚存的模板');
+store.deleteTemplate(tp1.id);
+isTrue(!store.listTemplates().some((t) => t.id === tp1.id), 'deleteTemplate 删除生效');
+eq(store.TEMPLATES_MAX, 20, '模板上限 20');
+for (let i = 0; i < 25; i++) store.saveTemplate({ name: '批量' + i, input: { text: 't' + i } });
+isTrue(store.listTemplates().length <= 20, '超过上限自动丢最旧（≤20）');
+
 console.log('\n────────────────────────────');
 if (fail === 0) {
   console.log(`\x1b[32m全部通过：${pass} 项断言\x1b[0m`);
