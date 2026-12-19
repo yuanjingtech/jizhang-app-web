@@ -316,6 +316,20 @@ const actLine = layout.actionLine(actCtxFull, mActFull.action, constants.CONTENT
 const actW = actCtxFull.measureText(actLine).width;
 isTrue(actW <= (constants.CONTENT_WIDTH || 630), `24字动手环节行宽 ${Math.round(actW)} ≤ 内容区右边界 ${constants.CONTENT_WIDTH || 630}`);
 
+console.log('\n── 21. URL 查询预填（skill / 分享链接）──');
+const q1 = parse.parseQuery('?text=%E6%B4%BB%E5%8A%A8%E6%96%87%E6%A1%88&brandPreset=enterprise&theme=cinnabar&autogen=1');
+eq(q1.text, '活动文案', 'parseQuery 解码中文');
+eq(q1.theme, 'cinnabar', 'parseQuery 接受合法 theme');
+eq(q1.brandPreset, 'enterprise', 'parseQuery 接受合法 brandPreset');
+eq(q1.autogen, true, 'parseQuery 解析 autogen=1');
+const q2 = parse.parseQuery('?codeMode=bogus&theme=neon&brandPreset=nope');
+isTrue(q2.codeMode === undefined && q2.theme === undefined && q2.brandPreset === undefined, '非法枚举值一律丢弃');
+const q3 = parse.parseQuery('text=a+b&clean=true&title=' + 'x'.repeat(80));
+eq(q3.text, 'a b', 'parseQuery 把 + 还原成空格');
+eq(q3.clean, true, 'parseQuery 解析 clean=true');
+isTrue(Array.from(q3.title).length <= 30, 'parseQuery 按字段上限截断标题');
+eq(JSON.stringify(parse.parseQuery('')), '{}', '空查询串返回空对象');
+
 console.log('\n────────────────────────────');
 if (fail === 0) {
   console.log(`\x1b[32m全部通过：${pass} 项断言\x1b[0m`);

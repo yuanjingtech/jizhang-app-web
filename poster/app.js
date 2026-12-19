@@ -56,8 +56,15 @@
     applyBrandPreset('jizhang');
     renderCodeLib();
     renderHistory();
-    // 首屏给一段示例，方便直接看效果
-    $('text').value = '远景记账 1.4.0 上线\n自然语言记账，说一句话就记上\n时间：2026年12月20日 20:00\n地点：线上直播\n免费领取一份《记账启动清单》';
+
+    var q = P.parse.parseQuery((window.location && window.location.search) || '');
+    if (q && (q.text || q.title)) {
+      // skill / 分享链接预填：把查询参数写进表单，再生成
+      applyQuery(q);
+    } else {
+      // 首屏给一段示例，方便直接看效果
+      $('text').value = '远景记账 1.4.0 上线\n自然语言记账，说一句话就记上\n时间：2026年12月20日 20:00\n地点：线上直播\n免费领取一份《记账启动清单》';
+    }
     updateParseHint();
     render(true);
   }
@@ -323,6 +330,35 @@
     }
     updateParseHint();
     render(true);
+    renderCodeLib();
+  }
+
+  // URL 查询参数预填（skill / 分享链接）
+  function applyQuery(q) {
+    if (!q) return;
+    var map = ['text', 'title', 'subtitle', 'time', 'place', 'price', 'cta'];
+    map.forEach(function (k) { if (q[k] != null) $({ text: 'text', title: 'f-title', subtitle: 'f-subtitle', time: 'f-time', place: 'f-place', price: 'f-price', cta: 'f-cta' }[k]).value = q[k]; });
+    if (q.theme) {
+      state.theme = q.theme;
+      Array.prototype.forEach.call(document.querySelectorAll('#themeChips .chip'), function (c) {
+        var on = c.getAttribute('data-theme') === q.theme;
+        c.classList.toggle('active', on);
+        c.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    }
+    if (q.brandPreset) {
+      if (q.brandPreset === 'custom') { state.brandPreset = 'custom'; $('brandPreset').value = 'custom'; }
+      else applyBrandPreset(q.brandPreset);
+    }
+    ['brandName', 'brandSub', 'brandTagline', 'footerText'].forEach(function (k) {
+      if (q[k] != null) {
+        $(k).value = q[k];
+        if (!q.brandPreset) { state.brandPreset = 'custom'; $('brandPreset').value = 'custom'; }
+      }
+    });
+    if (q.codeMode) setCodeMode(q.codeMode);
+    if (q.codeUrl != null) $('codeUrl').value = q.codeUrl;
+    if (q.clean != null) { $('clean').checked = !!q.clean; state.clean = !!q.clean; }
     renderCodeLib();
   }
 

@@ -235,5 +235,54 @@
     };
   }
 
-  return { parseInput: parseInput, clampStr: clampStr };
+  // 解析 URL 查询串（供 skill / 分享链接预填表单）。
+  // 纯函数：不读 location，调用方传入 search（含或不含 '?'）。
+  function parseQuery(search) {
+    var C = getConstants();
+    var out = {};
+    var s = String(search == null ? '' : search).replace(/^\?/, '');
+    if (!s) return out;
+    var LIM = C.LIMITS || {};
+    function dec(v) {
+      var x = String(v == null ? '' : v).replace(/\+/g, ' ');
+      try { return decodeURIComponent(x); } catch (e) { return x; }
+    }
+    function clampField(v, n) {
+      return clampStr(v, n || 200, C.ELLIPSIS).text;
+    }
+    var allowed = {
+      text: LIM.text || 800, title: LIM.title || 30, subtitle: LIM.subtitle || 40,
+      time: LIM.time || 40, place: LIM.place || 40, price: LIM.price || 20,
+      cta: LIM.cta || 20, codeUrl: LIM.codeUrl || 500,
+      brandName: 20, brandSub: 30, brandTagline: 40, footerText: 30
+    };
+    s.split('&').forEach(function (pair) {
+      if (!pair) return;
+      var i = pair.indexOf('=');
+      var k = dec(i === -1 ? pair : pair.slice(0, i));
+      var v = dec(i === -1 ? '' : pair.slice(i + 1));
+      if (k === 'theme') {
+        if ((C.THEME_KEYS || []).indexOf(v) !== -1) out.theme = v;
+        return;
+      }
+      if (k === 'codeMode') {
+        if ((C.CODE_MODES || []).indexOf(v) !== -1) out.codeMode = v;
+        return;
+      }
+      if (k === 'brandPreset') {
+        if (v === 'custom' || (C.BRAND_PRESETS && C.BRAND_PRESETS[v])) out.brandPreset = v;
+        return;
+      }
+      if (k === 'clean' || k === 'autogen') {
+        out[k] = (v === '1' || v === 'true' || v === 'yes');
+        return;
+      }
+      if (Object.prototype.hasOwnProperty.call(allowed, k)) {
+        out[k] = clampField(v, allowed[k]);
+      }
+    });
+    return out;
+  }
+
+  return { parseInput: parseInput, clampStr: clampStr, parseQuery: parseQuery };
 });
