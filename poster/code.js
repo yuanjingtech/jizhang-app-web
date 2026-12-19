@@ -26,7 +26,7 @@
     if (nodeConstants) return nodeConstants;
     var g = typeof self !== 'undefined' ? self : null;
     if (g && g.Poster && g.Poster.constants) return g.Poster.constants;
-    return { CODE_SIZE: 200, CODE_MIN_SIZE: 200, CODE_SAFE_RATIO: 0.25, CODE_ECC: 'M', CODE_QUIET_MODULES: 4 };
+    return { CODE_SIZE: 200, CODE_MIN_SIZE: 200, CODE_SAFE_RATIO: 0.25, CODE_ECC: 'M', CODE_QUIET_MODULES: 4, ENTERPRISE_URL: 'https://lotosbin.github.io/yueqian-kb/' };
   }
 
   function getQRGenerator() {
@@ -141,10 +141,18 @@
     var cx = box.cx;
     var cy = box.cy;
     var a = assets || {};
-    var mode = (model && model.code && model.code.mode) || 'miniprogram';
+    var mode = (model && model.code && model.code.mode) || 'enterprise';
 
     // 先画白底安全区（三种模式都要，保证在米白/彩色上都可扫）
     drawSafePlate(ctx, cx, cy, codeSize, safeRatio);
+
+    if (mode === 'enterprise') {
+      // 企业 AI 员工服务引流码（默认）：现场生成指向企业服务落地页的二维码
+      var entUrl = C.ENTERPRISE_URL || 'https://lotosbin.github.io/yueqian-kb/';
+      var re = drawUrlCode(ctx, entUrl, cx, cy, codeSize);
+      if (re.ok) return { drawn: true, mode: 'enterprise', warning: null };
+      return { drawn: false, mode: 'enterprise', warning: '企业服务码无法生成：' + (re.reason || '') };
+    }
 
     if (mode === 'url') {
       var url = model.code.url;

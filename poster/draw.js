@@ -256,11 +256,14 @@
     for (var i = 0; i < ctaLines.length; i++) {
       fillText(ctx, ctaLines[i], mx, y + 8 + i * 42);
     }
-    // 纯净版不画「扫码进入小程序」等导流按钮，只留 CTA 文案与码
+    // 按钮与码旁说明随码模式联动（企业码不能挂「扫码进入小程序」）
+    var codeMode = (model.code && model.code.mode) || 'enterprise';
+    var ctaMap = c.CODE_CTA || {};
+    var btnText = ctaMap[codeMode] || '扫码查看';
+    // 纯净版不画导流按钮，只留 CTA 文案与码
     if (!model.clean) {
       var btnY = y + 8 + ctaLines.length * 42 + 16;
       setFont(ctx, 24);
-      var btnText = '扫码进入小程序';
       var bw = measure(ctx, btnText) + 48;
       setFill(ctx, t.primary);
       roundRect(ctx, mx, btnY, bw, 56, 28);
@@ -278,7 +281,8 @@
     if (!model.clean) {
       setFill(ctx, t.textMuted);
       setFont(ctx, 18);
-      var tip = c.FOOTER_TIP || '扫码进入小程序';
+      var tipMap = c.CODE_TIP || {};
+      var tip = tipMap[codeMode] || c.FOOTER_TIP || '扫码查看';
       var tw = measure(ctx, tip);
       fillText(ctx, tip, codeCx - tw / 2, codeCy + codeSize / 2 + 14);
     }

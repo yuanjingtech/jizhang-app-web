@@ -30,8 +30,8 @@
       ELLIPSIS: '…',
       THEME_KEYS: ['jade', 'cinnabar', 'bamboo', 'indigo'],
       DEFAULT_THEME: 'jade',
-      CODE_MODES: ['miniprogram', 'url', 'upload'],
-      DEFAULT_CODE_MODE: 'miniprogram'
+      CODE_MODES: ['enterprise', 'miniprogram', 'url', 'upload'],
+      DEFAULT_CODE_MODE: 'enterprise'
     };
   }
 
@@ -173,8 +173,8 @@
     var themeKeys = C.THEME_KEYS || ['jade'];
     var theme = (inObj.theme && themeKeys.indexOf(inObj.theme) !== -1) ? inObj.theme : (C.DEFAULT_THEME || 'jade');
 
-    var codeModes = C.CODE_MODES || ['miniprogram'];
-    var codeMode = (inObj.codeMode && codeModes.indexOf(inObj.codeMode) !== -1) ? inObj.codeMode : (C.DEFAULT_CODE_MODE || 'miniprogram');
+    var codeModes = C.CODE_MODES || ['enterprise', 'miniprogram', 'url', 'upload'];
+    var codeMode = (inObj.codeMode && codeModes.indexOf(inObj.codeMode) !== -1) ? inObj.codeMode : (C.DEFAULT_CODE_MODE || 'enterprise');
     var codeUrl = clampStr(String(inObj.codeUrl == null ? '' : inObj.codeUrl), LIM.codeUrl || 500, C.ELLIPSIS).text;
     var codeImageData = inObj.codeImageData || null; // app.js 把 File 读成 dataURL 后传入
 

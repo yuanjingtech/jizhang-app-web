@@ -77,8 +77,10 @@
   var DEFAULT_THEME = 'jade';
 
   // ---------- 码模式 ----------
-  var CODE_MODES = ['miniprogram', 'url', 'upload'];
-  var DEFAULT_CODE_MODE = 'miniprogram';
+  // enterprise = 企业 AI 员工服务引流码（默认）：现场生成指向企业服务落地页的二维码
+  var ENTERPRISE_URL = 'https://lotosbin.github.io/yueqian-kb/';
+  var CODE_MODES = ['enterprise', 'miniprogram', 'url', 'upload'];
+  var DEFAULT_CODE_MODE = 'enterprise';
 
   // ---------- 字体（不打包字库，用系统字体；spec 风险 R3） ----------
   var FONT_FAMILY = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Helvetica Neue",sans-serif';
@@ -89,7 +91,19 @@
   var BRAND_SUB = 'YUANJING BOOKKEEPING';
   var BRAND_TAGLINE = '让钱为你工作 · 记账 · 抽卡 · 理财成长';
 
-  // ---------- 页脚 ----------
+  // ---------- 码旁文案（随码模式联动）----------
+  var CODE_CTA = {
+    enterprise: '了解企业 AI 员工',
+    miniprogram: '扫码进入小程序',
+    url: '扫码打开链接',
+    upload: '扫码查看'
+  };
+  var CODE_TIP = {
+    enterprise: '扫码了解企业 AI 员工服务',
+    miniprogram: '扫码进入远景记账小程序',
+    url: '扫码打开链接',
+    upload: '扫码查看'
+  };
   var FOOTER_TIP = '扫码进入远景记账小程序';
   var FOOTER_PURE = '远景记账 · 记录每一天';
 
@@ -147,6 +161,7 @@
     LIMITS: LIMITS,
     THEME_KEYS: THEME_KEYS,
     DEFAULT_THEME: DEFAULT_THEME,
+    ENTERPRISE_URL: ENTERPRISE_URL,
     CODE_MODES: CODE_MODES,
     DEFAULT_CODE_MODE: DEFAULT_CODE_MODE,
 
@@ -156,6 +171,8 @@
     BRAND_NAME: BRAND_NAME,
     BRAND_SUB: BRAND_SUB,
     BRAND_TAGLINE: BRAND_TAGLINE,
+    CODE_CTA: CODE_CTA,
+    CODE_TIP: CODE_TIP,
     FOOTER_TIP: FOOTER_TIP,
     FOOTER_PURE: FOOTER_PURE,
 

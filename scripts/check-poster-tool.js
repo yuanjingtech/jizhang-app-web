@@ -114,7 +114,10 @@ isTrue(m5.warnings.length === 0, '空 text 无 warning');
 const m5b = parse.parseInput({});
 eq(m5b.theme, 'jade', '空 input 主题默认 jade');
 const m5c = parse.parseInput({ text: 'x', codeMode: 'bogus' });
-isTrue(['miniprogram', 'url', 'upload'].includes(m5c.code.mode), '非法 codeMode 回退合法值');
+isTrue(constants.CODE_MODES.includes(m5c.code.mode), '非法 codeMode 回退合法值');
+eq(parse.parseInput({ text: 'x' }).code.mode, 'enterprise', '默认码模式 = 企业 AI 员工服务（enterprise）');
+eq(constants.DEFAULT_CODE_MODE, 'enterprise', 'DEFAULT_CODE_MODE = enterprise');
+isTrue(/^https:\/\//.test(constants.ENTERPRISE_URL), 'ENTERPRISE_URL 是 https 链接');
 
 console.log('\n── 6. 价格识别（spec §4.2.4）──');
 const m6 = parse.parseInput({ text: '活动\n详情\n价格：¥199' });
@@ -176,6 +179,11 @@ let r = code.drawCode(codeCtx, modelMini, { cx: 500, cy: 1000, codeSize: 200 }, 
 isTrue(r.drawn === true, '小程序码模式：有图片时绘制成功');
 isTrue(codeCalls.drawImage >= 1, '小程序码模式：调用了 drawImage');
 
+const { ctx: codeCtxEnt } = mockCtx();
+const modelEnt = parse.parseInput({ text: '活动\n正文' });
+let rEnt = code.drawCode(codeCtxEnt, modelEnt, { cx: 500, cy: 1000, codeSize: 200 }, {});
+isTrue(rEnt.drawn === true && rEnt.mode === 'enterprise', '企业 AI 员工服务码（默认）：生成二维码成功');
+
 const { ctx: codeCtx2 } = mockCtx();
 const modelUrl = parse.parseInput({ text: '活动\n正文', codeMode: 'url', codeUrl: 'https://yuanjingtech.com/x' });
 let rUrl = code.drawCode(codeCtx2, modelUrl, { cx: 500, cy: 1000, codeSize: 200 }, {});
@@ -202,12 +210,16 @@ console.log('\n── 13. 纯净版（spec §5.4.5, §7.13）──');
 const { ctx: cleanCtx, calls: cleanCalls } = mockCtx();
 const modelClean = parse.parseInput({ text: '活动\n正文', clean: true });
 const resClean = draw.drawPoster(cleanCtx, modelClean, { width: 750, height: 1334 });
-// 纯净版不应画营销小字「扫码进入小程序」
-isTrue(!cleanCalls.strokes.some((s) => s === '扫码进入小程序'), '纯净版不画「扫码进入小程序」营销字');
+// 纯净版不画导流按钮；普通版画的是「随码模式联动」的按钮
+isTrue(!cleanCalls.strokes.some((s) => s === constants.CODE_CTA.enterprise), '纯净版不画导流按钮文案');
 const { ctx: normCtx, calls: normCalls } = mockCtx();
 const modelNorm = parse.parseInput({ text: '活动\n正文', clean: false });
 draw.drawPoster(normCtx, modelNorm, { width: 750, height: 1334 });
-isTrue(normCalls.strokes.some((s) => s === '扫码进入小程序'), '普通版画「扫码进入小程序」');
+isTrue(normCalls.strokes.some((s) => s === constants.CODE_CTA.enterprise), '默认企业码：按钮文案 = 了解企业 AI 员工');
+const { ctx: normCtx2, calls: normCalls2 } = mockCtx();
+const modelNormMini = parse.parseInput({ text: '活动\n正文', clean: false, codeMode: 'miniprogram' });
+draw.drawPoster(normCtx2, modelNormMini, { width: 750, height: 1334 });
+isTrue(normCalls2.strokes.some((s) => s === '扫码进入小程序'), '小程序码：按钮文案 = 扫码进入小程序');
 
 console.log('\n── 14. 绘制完整性（spec §7.7, 不崩）──');
 const { ctx: dctx, calls: dcalls } = mockCtx();

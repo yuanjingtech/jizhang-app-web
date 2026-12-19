@@ -18,7 +18,7 @@
 
   var state = {
     theme: 'jade',
-    codeMode: 'miniprogram',
+    codeMode: 'enterprise',
     clean: false,
     sound: true,
     uploadData: null,
