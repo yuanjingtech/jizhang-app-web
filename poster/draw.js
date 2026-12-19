@@ -157,22 +157,25 @@
     }
   }
 
-  function drawBrand(ctx, y, W, t) {
+  function drawBrand(ctx, y, W, t, brand) {
     var c = C();
     var mx = c.MARGIN_X || 60;
+    var b = brand || {};
     setFill(ctx, t.primary);
     fillRect(ctx, mx, y + 6, 6, 52);
     setFill(ctx, t.textDark);
     setFont(ctx, 40, true);
-    fillText(ctx, c.BRAND_NAME || '远景记账', mx + 22, y + 2);
+    fillText(ctx, b.name || c.BRAND_NAME || '远景记账', mx + 22, y + 2);
     setFill(ctx, t.textMuted);
     setFont(ctx, 18);
-    fillText(ctx, c.BRAND_SUB || '', mx + 22, y + 52);
+    if (b.sub) fillText(ctx, b.sub, mx + 22, y + 52);
     setFill(ctx, t.accent);
     setFont(ctx, 20);
-    var tg = c.BRAND_TAGLINE || '';
-    var tw = measure(ctx, tg);
-    fillText(ctx, tg, W - mx - tw, y + 20);
+    var tg = b.tagline || c.BRAND_TAGLINE || '';
+    if (tg) {
+      var tw = measure(ctx, tg);
+      fillText(ctx, tg, W - mx - tw, y + 20);
+    }
   }
 
   function drawTitle(ctx, y, lay, W, t) {
@@ -299,7 +302,7 @@
     var dateStr = d.getFullYear() + '.' + pad(d.getMonth() + 1) + '.' + pad(d.getDate());
     fillText(ctx, dateStr, mx, H - (c.FOOTER_H || 60) + 12);
     if (!model.clean) {
-      var pure = c.FOOTER_PURE || '';
+      var pure = (model.brand && model.brand.footer) || c.FOOTER_PURE || '';
       var pw = measure(ctx, pure);
       fillText(ctx, pure, W - mx - pw, H - (c.FOOTER_H || 60) + 12);
     }
@@ -319,7 +322,7 @@
     var slack = Math.max(0, H - (size.raw || H));
     var topShift = Math.round(Math.min(slack * 0.15, 110));
     var y = 48 + topShift;
-    drawBrand(ctx, y, W, t);
+    drawBrand(ctx, y, W, t, model.brand);
     y += (c.BRAND_H || 120);
 
     y += 30;

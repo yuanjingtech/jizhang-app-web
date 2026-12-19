@@ -18,6 +18,7 @@
 
   var state = {
     theme: 'jade',
+    brandPreset: 'jizhang',
     codeMode: 'enterprise',
     clean: false,
     sound: true,
@@ -51,6 +52,9 @@
       });
     }
     bind();
+    applyBrandPreset('jizhang');
+    renderCodeLib();
+    renderHistory();
     // 首屏给一段示例，方便直接看效果
     $('text').value = '远景记账 1.4.0 上线\n自然语言记账，说一句话就记上\n时间：2026年12月20日 20:00\n地点：线上直播\n免费领取一份《记账启动清单》';
     updateParseHint();
@@ -107,8 +111,213 @@
       $(id).addEventListener('input', updateParseHint);
     });
 
-    $('genBtn').addEventListener('click', function () { render(true); playOpenSound(); });
+    // 品牌预设与自定义
+    $('brandPreset').addEventListener('change', function (e) {
+      var v = e.target.value;
+      if (v === 'custom') { state.brandPreset = 'custom'; }
+      else { applyBrandPreset(v); }
+      render(false);
+    });
+    ['brandName', 'brandSub', 'brandTagline', 'footerText'].forEach(function (id) {
+      $(id).addEventListener('input', function () {
+        state.brandPreset = 'custom';
+        $('brandPreset').value = 'custom';
+        render(false);
+      });
+    });
+
+    // 码库选择（事件委托）
+    $('codeLib').addEventListener('click', function (e) {
+      var del = e.target.getAttribute && e.target.getAttribute('data-del-id');
+      if (del) { P.store.deleteCode(del); renderCodeLib(); return; }
+      var btn = e.target.closest ? e.target.closest('[data-code-id]') : null;
+      if (btn) applyCode(btn.getAttribute('data-code-id'));
+    });
+    $('saveCodeBtn').addEventListener('click', saveCurrentCode);
+
+    // 生成记录（事件委托）
+    $('historyList').addEventListener('click', function (e) {
+      var item = e.target.closest ? e.target.closest('.hist-item') : null;
+      if (!item) return;
+      var id = item.getAttribute('data-hist-id');
+      if (e.target.hasAttribute('data-del-hist')) { P.store.removeHistory(id); renderHistory(); return; }
+      if (e.target.hasAttribute('data-load')) {
+        var h = P.store.listHistory().filter(function (x) { return x.id === id; })[0];
+        if (h) applyInputToForm(h.input);
+      }
+    });
+
+    $('genBtn').addEventListener('click', function () { render(true); playOpenSound(); pushHistory(); });
     $('dlBtn').addEventListener('click', download);
+  }
+
+  // ---------- 品牌预设 / 码库 / 历史记录 ----------
+  function escapeHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (ch) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+    });
+  }
+  function timeStr(ts) {
+    var d = new Date(ts);
+    var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+    return (d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function applyBrandPreset(key) {
+    state.brandPreset = key;
+    var presets = (P.constants && P.constants.BRAND_PRESETS) || {};
+    var pr = presets[key];
+    if (pr) {
+      $('brandName').value = pr.name || '';
+      $('brandSub').value = pr.sub || '';
+      $('brandTagline').value = pr.tagline || '';
+      $('footerText').value = pr.footer || '';
+    }
+    $('brandPreset').value = key;
+  }
+
+  function builtinCodes() {
+    return [
+      { id: 'builtin:enterprise', name: '企业 AI 员工服务（跃迁智能）', mode: 'enterprise', builtin: true },
+      { id: 'builtin:miniprogram', name: '远景记账小程序码', mode: 'miniprogram', builtin: true }
+    ];
+  }
+  function allCodes() {
+    return builtinCodes().concat(P.store.listCodes().map(function (c) { c.builtin = false; return c; }));
+  }
+  function renderCodeLib() {
+    var box = $('codeLib');
+    if (!box) return;
+    var list = allCodes();
+    box.innerHTML = list.map(function (c) {
+      var active = '';
+      if (c.mode === state.codeMode) {
+        if (c.mode === 'url') active = (c.url === $('codeUrl').value && $('codeUrl').value) ? ' active' : '';
+        else if (c.mode === 'upload') active = state._activeCodeId === c.id ? ' active' : '';
+        else active = ' active';
+      }
+      return '<button type="button" class="chip code-chip' + active + '" data-code-id="' + c.id + '">' +
+        escapeHtml(c.name) + (c.builtin ? '' : '<span class="del" data-del-id="' + c.id + '">×</span>') + '</button>';
+    }).join('');
+  }
+
+  function setCodeMode(mode) {
+    state.codeMode = mode;
+    $('codeMode').value = mode;
+    $('urlRow').style.display = mode === 'url' ? 'block' : 'none';
+    $('uploadRow').style.display = mode === 'upload' ? 'block' : 'none';
+  }
+
+  function applyCode(id) {
+    var c = allCodes().filter(function (x) { return x.id === id; })[0];
+    if (!c) return;
+    if (c.mode === 'enterprise' || c.mode === 'miniprogram') {
+      setCodeMode(c.mode);
+    } else if (c.mode === 'url') {
+      $('codeUrl').value = c.url || '';
+      setCodeMode('url');
+    } else if (c.mode === 'upload') {
+      state._activeCodeId = c.id;
+      state.uploadData = c.imageData || null;
+      loadImage(c.imageData || '').then(function (img) { state.uploadImage = img; render(false); });
+      setCodeMode('upload');
+    }
+    render(false);
+    renderCodeLib();
+  }
+
+  function saveCurrentCode() {
+    var name = ($('codeSaveName').value || '').trim();
+    if (state.codeMode === 'url') {
+      var url = $('codeUrl').value.trim();
+      if (!url) { setStatus('先填网址再存码库', true); return; }
+      if (!name) { try { name = new URL(url).hostname; } catch (e) { name = '网址码'; } }
+      P.store.saveCode({ name: name, mode: 'url', url: url });
+    } else if (state.codeMode === 'upload') {
+      if (!state.uploadData) { setStatus('先上传码图再存码库', true); return; }
+      P.store.saveCode({ name: name || '上传码', mode: 'upload', imageData: state.uploadData });
+    } else {
+      setStatus('内置码（企业 AI 员工服务 / 小程序码）不用存，选它就生效', false);
+      return;
+    }
+    $('codeSaveName').value = '';
+    renderCodeLib();
+    setStatus('已存入码库（本地浏览器）', false);
+  }
+
+  function pushHistory() {
+    if (!P.store) return;
+    var input = readInput();
+    var model = P.parse.parseInput(input);
+    var size = state.lastSize || { width: canvas.width, height: canvas.height };
+    var thumb = '';
+    try {
+      var tc = document.createElement('canvas');
+      var tw = 150;
+      var th = Math.round(size.height * tw / size.width);
+      tc.width = tw; tc.height = th;
+      tc.getContext('2d').drawImage(canvas, 0, 0, tw, th);
+      thumb = tc.toDataURL('image/jpeg', 0.6);
+    } catch (e) {}
+    var sel = $('codeMode');
+    var codeLabel = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+    P.store.pushHistory({
+      title: model.title, theme: model.theme, codeMode: state.codeMode, codeLabel: codeLabel,
+      w: size.width, h: size.height, input: input, thumb: thumb
+    });
+    renderHistory();
+  }
+
+  function renderHistory() {
+    var box = $('historyList');
+    if (!box) return;
+    var list = P.store.listHistory();
+    if (!list.length) { box.textContent = '暂无记录 · 点「生成海报」后自动存一条'; return; }
+    box.innerHTML = list.map(function (h) {
+      return '<div class="hist-item" data-hist-id="' + h.id + '">' +
+        (h.thumb ? '<img src="' + h.thumb + '" alt="">' : '') +
+        '<div class="hist-meta"><b>' + escapeHtml(h.title || '（无标题）') + '</b>' +
+        h.w + '×' + h.h + ' · ' + timeStr(h.ts) + (h.codeLabel ? ' · ' + escapeHtml(h.codeLabel) : '') + '</div>' +
+        '<div class="hist-btns"><button type="button" data-load="1">载入</button><button type="button" data-del-hist="1">删</button></div>' +
+        '</div>';
+    }).join('');
+  }
+
+  function applyInputToForm(input) {
+    if (!input) return;
+    $('text').value = input.text || '';
+    $('f-title').value = input.title || '';
+    $('f-subtitle').value = input.subtitle || '';
+    $('f-time').value = input.time || '';
+    $('f-place').value = input.place || '';
+    $('f-price').value = input.price || '';
+    $('f-cta').value = input.cta || '';
+    $('clean').checked = !!input.clean;
+    state.clean = !!input.clean;
+    // 主题
+    state.theme = input.theme || 'jade';
+    Array.prototype.forEach.call(document.querySelectorAll('#themeChips .chip'), function (c) {
+      var on = c.getAttribute('data-theme') === state.theme;
+      c.classList.toggle('active', on);
+      c.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    // 品牌
+    if (input.brandName != null) $('brandName').value = input.brandName;
+    if (input.brandSub != null) $('brandSub').value = input.brandSub;
+    if (input.brandTagline != null) $('brandTagline').value = input.brandTagline;
+    if (input.footerText != null) $('footerText').value = input.footerText;
+    state.brandPreset = input.brandPreset || 'custom';
+    $('brandPreset').value = state.brandPreset;
+    // 码
+    setCodeMode(input.codeMode || 'enterprise');
+    $('codeUrl').value = input.codeUrl || '';
+    if (input.codeImageData) {
+      state.uploadData = input.codeImageData;
+      loadImage(input.codeImageData).then(function (img) { state.uploadImage = img; render(false); });
+    }
+    updateParseHint();
+    render(true);
+    renderCodeLib();
   }
 
   // ---------- 表单 → 输入对象 ----------
@@ -125,7 +334,12 @@
       codeMode: state.codeMode,
       codeUrl: $('codeUrl').value,
       codeImageData: state.uploadData,
-      clean: state.clean
+      clean: state.clean,
+      brandPreset: state.brandPreset,
+      brandName: $('brandName').value,
+      brandSub: $('brandSub').value,
+      brandTagline: $('brandTagline').value,
+      footerText: $('footerText').value
     };
   }
 

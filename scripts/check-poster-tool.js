@@ -24,6 +24,7 @@ const code = require(path.join(ROOT, 'poster/code.js'));
 const themes = require(path.join(ROOT, 'poster/themes.js'));
 const constants = require(path.join(ROOT, 'poster/constants.js'));
 const exporter = require(path.join(ROOT, 'poster/export.js'));
+const store = require(path.join(ROOT, 'poster/store.js'));
 
 let pass = 0, fail = 0;
 const ok = (m) => { pass++; console.log('  \x1b[32m✓\x1b[0m ' + m); };
@@ -261,6 +262,37 @@ const inputObj = { text: '活动\n正文', title: '' };
 const snapshot = JSON.stringify(inputObj);
 parse.parseInput(inputObj);
 eq(JSON.stringify(inputObj), snapshot, 'parseInput 不修改入参对象');
+
+console.log('\n── 19. 品牌区可定制 / 通用化（2026-12-19 需求）──');
+const bc = parse.parseInput({ text: '标题\n正文', brandName: '我的品牌', brandSub: 'MY BRAND', brandTagline: '一句话', footerText: '页脚落款' });
+eq(bc.brand.name, '我的品牌', '自定义品牌名生效');
+eq(bc.brand.sub, 'MY BRAND', '自定义英文小字生效');
+eq(bc.brand.tagline, '一句话', '自定义一句话定位生效');
+eq(bc.brand.footer, '页脚落款', '自定义页脚落款生效');
+const bdef = parse.parseInput({ text: '标题\n正文' });
+eq(bdef.brand.name, '远景记账', '品牌留空回退默认「远景记账」');
+isTrue(!!(constants.BRAND_PRESETS && constants.BRAND_PRESETS.enterprise), '有「跃迁智能」品牌预设');
+const bent = parse.parseInput({ text: '标题\n正文', brandPreset: 'enterprise' });
+eq(bent.brand.name, '跃迁智能', 'brandPreset=enterprise 回退到跃迁智能');
+const { ctx: bctx, calls: bcalls } = mockCtx();
+draw.drawPoster(bctx, bc, { width: 750, height: 1334 });
+isTrue(bcalls.strokes.some((x) => x === '我的品牌'), 'drawPoster 画出自定义品牌名（不是写死远景记账）');
+
+console.log('\n── 20. 码库 & 生成记录（localStorage，node 内存兜底）──');
+const saved = store.saveCode({ name: '测试码', mode: 'url', url: 'https://example.com/a' });
+isTrue(!!saved && saved.id, 'saveCode 返回带 id 的记录');
+isTrue(store.listCodes().some((c) => c.id === saved.id), 'listCodes 包含刚存的码');
+isTrue(store.saveCode({ name: 'bad', mode: 'enterprise' }) === null, 'enterprise 内置码不允许入库');
+isTrue(store.saveCode({ name: 'bad', mode: 'url', url: '' }) === null, '空 URL 不允许入库');
+store.deleteCode(saved.id);
+isTrue(!store.listCodes().some((c) => c.id === saved.id), 'deleteCode 生效');
+const n0 = store.listHistory().length;
+store.pushHistory({ title: '记录1', theme: 'jade', codeMode: 'enterprise', w: 750, h: 1334, input: { text: 'a' } });
+isTrue(store.listHistory().length === n0 + 1 && store.listHistory()[0].title === '记录1', 'pushHistory 存入记录且最新在前');
+const hid = store.listHistory()[0].id;
+store.removeHistory(hid);
+isTrue(!store.listHistory().some((h) => h.id === hid), 'removeHistory 生效');
+eq(store.HISTORY_MAX, 30, '历史记录上限 30');
 
 console.log('\n────────────────────────────');
 if (fail === 0) {

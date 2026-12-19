@@ -180,6 +180,31 @@
 
     var clean = !!inObj.clean;
 
+    // 8. 品牌区（可定制/通用化）：字段为空时回退 constants 默认（远景记账）
+    var bPresets = C.BRAND_PRESETS || {};
+    var bPreset = bPresets[inObj.brandPreset || ''] || null;
+    function brandField(field) {
+      var v = inObj[field] == null ? '' : String(inObj[field]).trim();
+      if (v === '' && bPreset && bPreset[field.replace('brand', '').toLowerCase()] != null) {
+        v = bPreset[field.replace('brand', '').toLowerCase()];
+      }
+      return v;
+    }
+    // 页脚落款：传了就用传的（空串 = 不要落款，通用化）；没传才回退预设 / 默认
+    var footerRaw = inObj.footerText;
+    var footerTx = '';
+    if (footerRaw === undefined || footerRaw === null) {
+      footerTx = (bPreset && bPreset.footer) || C.FOOTER_PURE || '';
+    } else {
+      footerTx = String(footerRaw).trim();
+    }
+    var brand = {
+      name: clampStr(brandField('brandName') || C.BRAND_NAME || '远景记账', 20, C.ELLIPSIS).text,
+      sub: clampStr(brandField('brandSub') || C.BRAND_SUB || '', 30, C.ELLIPSIS).text,
+      tagline: clampStr(brandField('brandTagline') || C.BRAND_TAGLINE || '', 40, C.ELLIPSIS).text,
+      footer: clampStr(footerTx, 30, C.ELLIPSIS).text
+    };
+
     return {
       title: title,
       subtitle: subtitle,
@@ -195,6 +220,7 @@
         imageData: codeMode === 'upload' ? codeImageData : null
       },
       clean: clean,
+      brand: brand,
       warnings: warnings
     };
   }

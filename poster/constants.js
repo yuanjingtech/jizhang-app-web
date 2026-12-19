@@ -86,7 +86,18 @@
   var FONT_FAMILY = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",-apple-system,"Helvetica Neue",sans-serif';
   var FONT_SERIF = '"Songti SC","STSong","SimSun",serif';
 
-  // ---------- 品牌区文案 ----------
+  // ---------- 品牌区文案（默认 = 远景记账；可用表单字段覆盖，实现通用化） ----------
+  var BRAND_PRESETS = {
+    jizhang: {
+      key: 'jizhang', name: '远景记账', sub: 'YUANJING BOOKKEEPING',
+      tagline: '让钱为你工作 · 记账 · 抽卡 · 理财成长', footer: '远景记账 · 记录每一天'
+    },
+    enterprise: {
+      key: 'enterprise', name: '跃迁智能', sub: 'YUEQIAN AI',
+      tagline: '企业知识库 · 客服机器人 · 验收制交付', footer: '跃迁智能 · 企业 AI 员工服务'
+    }
+  };
+  var DEFAULT_BRAND = 'jizhang';
   var BRAND_NAME = '远景记账';
   var BRAND_SUB = 'YUANJING BOOKKEEPING';
   var BRAND_TAGLINE = '让钱为你工作 · 记账 · 抽卡 · 理财成长';
@@ -175,6 +186,8 @@
     CODE_TIP: CODE_TIP,
     FOOTER_TIP: FOOTER_TIP,
     FOOTER_PURE: FOOTER_PURE,
+    BRAND_PRESETS: BRAND_PRESETS,
+    DEFAULT_BRAND: DEFAULT_BRAND,
 
     SCROLL_ANIM_MS: SCROLL_ANIM_MS,
     GLOW_ANIM_MS: GLOW_ANIM_MS,

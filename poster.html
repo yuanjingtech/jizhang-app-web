@@ -122,6 +122,18 @@
   .glow.flash { animation: glowFade .9s ease-out both; }
   @keyframes glowFade { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
 
+  .code-chip { position: relative; }
+  .code-chip .del { margin-left: 6px; opacity: .55; cursor: pointer; font-weight: 700; }
+  .code-chip .del:hover { opacity: 1; color: var(--cinnabar); }
+  .code-chip.active { background: var(--jade); color: #063; border-color: transparent; }
+  .hist-list { display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--ink-mute); }
+  .hist-item { display: flex; gap: 10px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; }
+  .hist-item img { width: 40px; height: 72px; object-fit: cover; border-radius: 4px; border: 1px solid var(--line); flex: none; }
+  .hist-meta { flex: 1; min-width: 0; }
+  .hist-meta b { display: block; color: var(--ink); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-btns { display: flex; gap: 6px; flex: none; }
+  .hist-btns button { font: inherit; font-size: 12px; padding: 4px 8px; border-radius: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .hist-btns button:hover { border-color: var(--jade); }
   .empty { color: #6b7c8a; font-size: 14px; text-align: center; padding: 60px 20px; }
   footer.note { margin-top: 26px; font-size: 12px; color: var(--ink-mute); text-align: center; }
 </style>
@@ -131,7 +143,7 @@
   <header class="top">
     <span class="brand-mark" aria-hidden="true"></span>
     <h1>活动长海报生成器</h1>
-    <p>贴一段活动文案 · 自动排版 · 带小程序码 · 一键下载</p>
+    <p>贴一段活动文案 · 自动排版 · 带二维码/小程序码 · 一键下载</p>
   </header>
 
   <div class="layout">
@@ -156,6 +168,27 @@
           <div class="row">
             <div><label class="field" for="f-price">价格</label><input type="text" id="f-price" placeholder="留空自动识别"></div>
             <div><label class="field" for="f-cta">行动号召</label><input type="text" id="f-cta" placeholder="扫码了解详情"></div>
+          </div>
+        </details>
+
+        <details class="more" id="brandDetails">
+          <summary>品牌区（可定制 · 通用）</summary>
+          <div class="row">
+            <div><label class="field" for="brandPreset">品牌预设</label>
+              <select id="brandPreset">
+                <option value="jizhang" selected>远景记账</option>
+                <option value="enterprise">跃迁智能（企业 AI 员工服务）</option>
+                <option value="custom">自定义</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div><label class="field" for="brandName">品牌名</label><input type="text" id="brandName" value="远景记账" maxlength="20"></div>
+            <div><label class="field" for="brandSub">英文小字</label><input type="text" id="brandSub" value="YUANJING BOOKKEEPING" maxlength="30"></div>
+          </div>
+          <div class="row">
+            <div><label class="field" for="brandTagline">一句话定位</label><input type="text" id="brandTagline" value="让钱为你工作 · 记账 · 抽卡 · 理财成长" maxlength="40"></div>
+            <div><label class="field" for="footerText">页脚落款</label><input type="text" id="footerText" value="远景记账 · 记录每一天" maxlength="30"></div>
           </div>
         </details>
 
@@ -184,6 +217,13 @@
           <input type="file" id="codeImage" accept="image/png,image/jpeg">
         </div>
 
+        <label class="field">我的码库（本地保存，点一下选用）</label>
+        <div class="chips" id="codeLib"></div>
+        <div class="row" style="margin-top:8px">
+          <input type="text" id="codeSaveName" placeholder="给当前码起个名字（可选）">
+          <button class="chip" id="saveCodeBtn" type="button">＋ 存到码库</button>
+        </div>
+
         <label class="switch"><input type="checkbox" id="clean"> 纯净版（去掉导流字眼，发小红书用）</label>
         <label class="switch"><input type="checkbox" id="sound" checked> 生成音效</label>
 
@@ -204,10 +244,16 @@
         </div>
         <div class="empty" id="empty" style="display:none">填好文案后点「生成海报」</div>
       </div>
+      <section class="panel" style="margin-top:16px">
+        <div class="hd"><span class="dot"></span>生成记录（本地保存）</div>
+        <div class="bd">
+          <div id="historyList" class="hist-list">暂无记录 · 点「生成海报」后自动存一条</div>
+        </div>
+      </section>
     </section>
   </div>
 
-  <footer class="note">远景记账 · 活动物料工具 · 纯前端生成，文案不上传</footer>
+  <footer class="note">活动长海报生成器 · 纯前端生成，文案不上传 · 本地存储只在你自己浏览器里</footer>
 </div>
 
 <!-- 依赖顺序：constants → themes → layout → parse → code(vendor) → draw → export → app -->
@@ -220,6 +266,7 @@
 <script src="poster/draw.js"></script>
 <script src="poster/export.js"></script>
 <script src="poster/minicode.b64.js"></script>
+<script src="poster/store.js"></script>
 <script src="poster/app.js"></script>
 </body>
 </html>
